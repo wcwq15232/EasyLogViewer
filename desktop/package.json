@@ -1,0 +1,32 @@
+{
+  "name": "easy-log-viewer",
+  "version": "1.0.0",
+  "description": "EasyLogViewer - Local PX4 ULog desktop analyzer (dark industrial UI, fast local uPlot charts, 3D trajectory, PID & spectrum analysis)",
+  "license": "BSD-3-Clause",
+  "author": "wcwq15232",
+  "homepage": "https://github.com/wcwq15232/EasyLogViewer#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/wcwq15232/EasyLogViewer.git"
+  },
+  "bugs": {
+    "url": "https://github.com/wcwq15232/EasyLogViewer/issues"
+  },
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "build": "esbuild renderer/src/app.ts --bundle --outfile=renderer/dist/app.js --platform=browser --target=chrome120 && esbuild renderer/src/ulog-worker.ts --bundle --outfile=renderer/dist/ulog-worker.js --platform=browser --target=chrome120",
+    "start": "npm run build && electron ."
+  },
+  "devDependencies": {
+    "@types/three": "^0.188.0",
+    "electron": "35.7.5",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.1.2"
+  },
+  "dependencies": {
+    "@foxglove/ulog": "^2.3.2",
+    "three": "^0.188.0",
+    "uplot": "^1.6.32"
+  }
+}

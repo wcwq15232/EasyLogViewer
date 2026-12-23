@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EasyLogViewer</title>
+  <link rel="stylesheet" href="dist/app.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app-root" class="app-root">
+    <!-- 40px 满高无缝隙顶栏 -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button id="btn-toggle-sidebar" class="brand brand-btn" title="展开 / 收起日志列表">
+          <span class="brand-dot"></span>
+          <span class="brand-text">EasyLogViewer</span>
+        </button>
+        <button id="btn-settings" class="tb-btn tb-btn-icon" title="设置（预设可视化 / 自定义图表 / 布局）">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+            <circle cx="8" cy="8" r="2.3"/>
+            <path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M12.6 3.4l-1.1 1.1M4.5 11.5l-1.1 1.1"/>
+          </svg>
+        </button>
+        <button id="btn-import" class="tb-btn tb-btn-accent" title="导入 .ulg 日志">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M8 2v9M4 7l4 4 4-4M2 13h12"/>
+          </svg>
+          <span>导入日志</span>
+        </button>
+        <button id="btn-open-dir" class="tb-btn tb-btn-icon" title="打开本地数据目录" style="display:none">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M2 3h4l1.5 2H14v8H2V3z"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="topbar-center">
+        <div id="status-strip" class="status-strip">
+          <span id="status-time" class="status-time">--:--:--</span>
+          <span id="status-text" class="status-text">就绪</span>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <div class="mode-switch" role="tablist" aria-label="分析视图切换">
+          <button class="mode-btn active" data-tab="data" role="tab" aria-selected="true">数据分析</button>
+          <button class="mode-btn" data-tab="3d" role="tab" aria-selected="false">3D 轨迹</button>
+          <button class="mode-btn" data-tab="pid" role="tab" aria-selected="false">PID / 频谱</button>
+          <button class="mode-btn" data-tab="params" role="tab" aria-selected="false">参数表</button>
+          <button class="mode-btn" data-tab="messages" role="tab" aria-selected="false">系统日志</button>
+        </div>
+
+        <div class="telemetry-cell" title="当前时间窗口">
+          <span id="top-time-readout" class="tel-val">0.00s ~ 0.00s</span>
+        </div>
+
+        <button id="btn-reset-zoom" class="tb-btn" title="复原时间轴和所有 Y 轴 (快捷键 R)">复原</button>
+
+        <div class="telemetry-cell" title="本地日志数量">
+          <span class="tel-label">数量</span>
+          <span id="tel-count" class="tel-val">0</span>
+        </div>
+
+        <div class="telemetry-cell" title="当前日志时长">
+          <span class="tel-label">时长</span>
+          <span id="tel-duration" class="tel-val">--:--</span>
+        </div>
+
+        <div id="win-controls" class="win-controls" style="display:none">
+          <button id="win-min" class="win-btn" title="最小化">
+            <svg width="10" height="10" viewBox="0 0 10 10"><path d="M1 5h8" stroke="currentColor" stroke-width="1.2"/></svg>
+          </button>
+          <button id="win-max" class="win-btn" title="最大化 / 还原">
+            <svg width="10" height="10" viewBox="0 0 10 10"><rect x="1.5" y="1.5" width="7" height="7" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
+          </button>
+          <button id="win-close" class="win-btn win-btn-close" title="关闭并退出">
+            <svg width="10" height="10" viewBox="0 0 10 10"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="1.3"/></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 主体：左侧日志列表 + 右侧分析画布 -->
+    <main class="workspace">
+      <aside class="sidebar">
+        <div class="sidebar-head">
+          <input id="search-input" class="search-input" type="text" placeholder="筛选文件名 / 机型 / 硬件..." spellcheck="false">
+          <button id="btn-refresh" class="icon-btn" title="刷新列表">
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
+              <path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v3h-3"/>
+            </svg>
+          </button>
+        </div>
+        <div class="sidebar-subhead">
+          <div class="sort-controls">
+            <select id="sort-field" class="sort-select" title="选择排序依据">
+              <option value="log_time">按日志时间</option>
+              <option value="log_id">按 ID</option>
+              <option value="import_time">按导入时间</option>
+            </select>
+            <button id="btn-sort-toggle" class="sort-btn" title="点击切换升序 / 降序">
+              <span id="sort-label">↓</span>
+            </button>
+          </div>
+          <span id="sidebar-stats" class="mono">0 项</span>
+        </div>
+        <div id="log-list" class="log-list">
+          <div class="list-empty">暂无本地日志，点击左上角「导入日志」或直接拖入 .ulg 文件</div>
+        </div>
+      </aside>
+
+      <section class="viewer" id="viewer-area">
+        <div id="empty-state" class="empty-state">
+          <div class="empty-box">
+            <div class="empty-title">PX4 FLIGHT REVIEW</div>
+            <div class="empty-desc">拖入 <code>.ulg</code> 飞行日志到窗口，或点击下方按钮导入。<br>采用本地 Web Worker 容错解析与 uPlot 硬件加速渲染，支持单图 Y 轴独立缩放。</div>
+            <button id="btn-import-empty" class="empty-import-btn">导入 .ulg 日志</button>
+          </div>
+        </div>
+
+        <div id="parsing-overlay" class="parsing-overlay hidden">
+          <div class="parsing-box">
+            <div class="parsing-spinner"></div>
+            <div id="parsing-title" class="parsing-title">正在解析日志...</div>
+            <div id="parsing-desc" class="parsing-desc">支持残缺/截断日志容错恢复</div>
+          </div>
+        </div>
+
+        <div id="viewer-content" class="viewer-content hidden">
+          <!-- 数据分析 -->
+          <div id="tab-data" class="tab-panel active">
+            <div id="summary-cards" class="summary-cards"></div>
+            <div id="preset-charts" class="charts-stack"></div>
+          </div>
+
+          <!-- 3D 轨迹预览 -->
+          <div id="tab-3d" class="tab-panel tab-panel-3d">
+            <div class="v3d-viewport">
+              <div id="v3d-canvas-host" class="v3d-canvas-host"></div>
+              <div id="v3d-osd" class="v3d-osd mono"></div>
+              <div class="v3d-right-col">
+                <div id="v3d-motors-hud" class="v3d-motors-hud"></div>
+                <div id="v3d-att-wrap" class="v3d-att-wrap hidden">
+                  <canvas id="v3d-att-canvas" class="v3d-att-canvas"></canvas>
+                </div>
+              </div>
+              <div id="v3d-sticks-wrap" class="v3d-sticks-wrap hidden">
+                <canvas id="v3d-sticks-canvas" class="v3d-sticks-canvas"></canvas>
+              </div>
+              <div class="v3d-hint mono">左键平移(Alt升降) · 右键绕机旋转 · 滚轮缩放 · 双击居中无人机 · 空格播放/暂停</div>
+            </div>
+            <div class="v3d-controls-bar">
+              <div class="v3d-ctrl-left">
+                <button id="v3d-btn-play" class="v3d-btn v3d-btn-play">▶ 播放</button>
+                <select id="v3d-speed" class="select-input v3d-speed" title="倍速">
+                  <option value="0.25">0.25×</option>
+                  <option value="0.5">0.5×</option>
+                  <option value="1" selected>1×</option>
+                  <option value="2">2×</option>
+                  <option value="4">4×</option>
+                  <option value="8">8×</option>
+                </select>
+                <span id="v3d-time-readout" class="mono v3d-time">0.00s / 0.00s</span>
+              </div>
+              <div class="v3d-ctrl-right">
+                <button id="v3d-opt-follow-pos" class="v3d-toggle" title="保持开启瞬间的相对位置，随无人机同步平移">跟随位置</button>
+                <button id="v3d-opt-follow-yaw" class="v3d-toggle" title="相机视角随无人机航向旋转">跟随角度</button>
+                <button id="v3d-opt-armed-only" class="v3d-toggle" title="仅播放首次解锁及之后的轨迹">仅解锁后</button>
+                <button id="v3d-btn-reset-cam" class="v3d-btn" title="重置为斜上方机尾看机头视角 (快捷键 R)">重置视角</button>
+              </div>
+            </div>
+            <div id="v3d-ribbon-track" class="v3d-ribbon-strip" title="点击或拖动跳转到对应时刻（亮=已播放，暗=未播放；绿=已解锁，黄=Kill，灰=未解锁）">
+              <canvas id="v3d-ribbon-canvas"></canvas>
+            </div>
+          </div>
+
+          <!-- PID / 频谱 -->
+          <div id="tab-pid" class="tab-panel">
+            <div id="pid-container" class="pid-container"></div>
+          </div>
+
+          <!-- 参数表 -->
+          <div id="tab-params" class="tab-panel">
+            <div class="panel-toolbar">
+              <input id="param-search" class="search-input" type="text" placeholder="搜索参数名（如 MC_ROLL_P, EKF2_...）">
+              <label class="checkbox-label">
+                <input type="checkbox" id="param-changed-only">
+                仅显示飞行中变更的参数
+              </label>
+              <span id="param-count" class="mono dim"></span>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th style="width:240px">参数名</th>
+                    <th style="width:140px">初始值</th>
+                    <th>飞行中变更记录（点击跳转时间）</th>
+                  </tr>
+                </thead>
+                <tbody id="param-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- 系统日志 -->
+          <div id="tab-messages" class="tab-panel">
+            <div class="panel-toolbar">
+              <select id="log-level-filter" class="select-input">
+                <option value="all">全部级别</option>
+                <option value="warn">仅警告 / 错误</option>
+              </select>
+              <span id="msg-count" class="mono dim"></span>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th style="width:110px">时间</th>
+                    <th style="width:80px">级别</th>
+                    <th>消息内容</th>
+                  </tr>
+                </thead>
+                <tbody id="msg-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- 底部常驻 Arm / Kill 状态色带（严格同步时间轴：灰=未解锁，绿=已解锁，黄=Kill） -->
+        <footer id="arm-ribbon-track" class="arm-ribbon-strip hidden" title="状态带：灰=未解锁，绿=已解锁，黄=Kill 锁定（与上方图表时间轴同步）">
+          <canvas id="arm-ribbon-canvas"></canvas>
+        </footer>
+
+        <!-- 拖拽导入遮罩 -->
+        <div id="drop-overlay" class="drop-overlay hidden">
+          <div class="drop-box">松开以导入 <code>.ulg</code> 日志</div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 设置弹窗：预设可视化 + 自定义图表 -->
+  <div id="settings-modal" class="modal-backdrop hidden">
+    <div class="modal-window">
+      <div class="modal-header">
+        <div class="modal-tabs">
+          <button class="st-tab-btn active" data-st-tab="presets">预设可视化</button>
+          <button class="st-tab-btn" data-st-tab="custom">自定义图表</button>
+          <button class="st-tab-btn" data-st-tab="3d">3D 预览</button>
+        </div>
+        <button id="btn-settings-close" class="item-act-btn" title="关闭 (Esc)">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="st-panel-presets" class="st-tab-panel active">
+          <div class="st-option-bar">
+            <span class="st-option-label">图表名称显示位置</span>
+            <div class="side-seg">
+              <button class="side-opt-btn active" data-side="left">左侧</button>
+              <button class="side-opt-btn" data-side="right">右侧</button>
+            </div>
+          </div>
+          <div class="st-toolbar">
+            <span class="dim">勾选需要在「数据分析」界面显示的预设图表：</span>
+            <div class="st-quick">
+              <button id="btn-preset-all" class="sub-btn">全选</button>
+              <button id="btn-preset-core" class="sub-btn">核心调参</button>
+              <button id="btn-preset-default" class="sub-btn">恢复默认</button>
+            </div>
+          </div>
+          <div id="settings-preset-grid" class="preset-grid"></div>
+        </div>
+
+        <div id="st-panel-custom" class="st-tab-panel">
+          <div class="cc-layout">
+            <div class="cc-sidebar">
+              <div class="cc-sidebar-head">
+                <span>图表列表</span>
+                <button id="cc-new-chart" class="sub-btn sub-btn-accent">+ 新建图表</button>
+              </div>
+              <div id="cc-list" class="cc-list"></div>
+            </div>
+            <div id="cc-editor" class="cc-editor"></div>
+          </div>
+        </div>
+
+        <div id="st-panel-3d" class="st-tab-panel">
+          <div class="st-toolbar">
+            <span class="dim">配置「3D 轨迹」页面中的模型特效与穿越机 OSD 叠加元素：</span>
+          </div>
+          <div class="preset-grid">
+            <div class="preset-group">
+              <div class="preset-group-title">四旋翼模型可视化</div>
+              <div class="preset-group-items">
+                <label class="preset-check">
+                  <input type="checkbox" id="st-3d-thrust-arrows" />
+                  <span>桨叶向上推力箭头（随电机转速变化长度）</span>
+                </label>
+                <label class="preset-check">
+                  <input type="checkbox" id="st-3d-rotor-color" />
+                  <span>桨叶盘动态着色（按电机输出变色）</span>
+                </label>
+              </div>
+            </div>
+            <div class="preset-group">
+              <div class="preset-group-title">OSD 画面信息叠加</div>
+              <div class="preset-group-items">
+                <label class="preset-check">
+                  <input type="checkbox" id="st-3d-voltage" />
+                  <span>电池电压显示（BAT）</span>
+                </label>
+                <label class="preset-check">
+                  <input type="checkbox" id="st-3d-throttle" />
+                  <span>油门大小显示（THR %）</span>
+                </label>
+                <label class="preset-check">
+                  <input type="checkbox" id="st-3d-sticks" />
+                  <span>摇杆显示（画面中间下侧）</span>
+                </label>
+                <label class="preset-check">
+                  <input type="checkbox" id="st-3d-motors" />
+                  <span>四电机竖条显示（右上角 M1–M4）</span>
+                </label>
+                <label class="preset-check">
+                  <input type="checkbox" id="st-3d-att" />
+                  <span>人工地平线姿态仪（电机下方）</span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container"></div>
+  <script src="dist/app.js"></script>
+</body>
+</html>

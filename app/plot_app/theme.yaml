@@ -1,0 +1,71 @@
+attrs:
+
+  Figure:
+    background_fill_color: '#0d0f12'
+    border_fill_color: '#14171c'
+    outline_line_color: '#252a33'
+    outline_line_width: 1
+    toolbar_location: 'right'
+
+  Plot:
+    background_fill_color: '#0d0f12'
+    border_fill_color: '#14171c'
+    outline_line_color: '#252a33'
+    outline_line_width: 1
+
+  Title:
+    text_color: '#e6ebf2'
+    text_font_size: '10pt'
+    text_font_style: 'bold'
+
+  Axis:
+    minor_tick_in: 0
+    major_tick_in: 0
+    major_label_text_font_style: 'normal'
+    major_label_text_color: '#98a2b3'
+    major_label_text_font_size: '9pt'
+    axis_label_text_color: '#98a2b3'
+    axis_label_text_font_size: '9pt'
+    axis_label_text_font_style: 'normal'
+
+    axis_line_color: '#343b47'
+    major_tick_line_color: '#343b47'
+    minor_tick_line_color: '#252a33'
+
+    major_tick_line_cap: 'square'
+    axis_line_cap: 'square'
+    axis_line_width: 1
+    major_tick_line_width: 1
+
+  Grid:
+    grid_line_color: '#252a33'
+    grid_line_alpha: 0.9
+    minor_grid_line_color: '#1a1f27'
+    minor_grid_line_alpha: 0.6
+
+  Legend:
+    border_line_width: 1
+    border_line_color: '#343b47'
+    background_fill_alpha: 0.88
+    background_fill_color: '#16191f'
+    label_text_color: '#e6ebf2'
+    label_text_font_size: '9pt'
+    inactive_fill_color: '#0d0f12'
+    inactive_fill_alpha: 0.6
+
+  ColorBar:
+    background_fill_color: '#16191f'
+    major_label_text_color: '#98a2b3'
+    title_text_color: '#e6ebf2'
+    bar_line_color: '#343b47'
+    major_tick_line_color: '#343b47'
+
+  Label:
+    text_color: '#e6ebf2'
+
+  LabelSet:
+    text_color: '#e6ebf2'
+
+  Div:
+    styles:
+      color: '#e6ebf2'
